@@ -49,13 +49,16 @@
     };
     
     [self.viewController.view addSubview: self->$observer];
-    
+
     [NSLayoutConstraint activateConstraints:@[
         [self->$observer.topAnchor constraintEqualToAnchor:self.viewController.view.topAnchor],
         [self->$observer.bottomAnchor constraintEqualToAnchor:self.viewController.view.bottomAnchor],
         [self->$observer.leadingAnchor constraintEqualToAnchor:self.viewController.view.leadingAnchor],
         [self->$observer.trailingAnchor constraintEqualToAnchor:self.viewController.view.trailingAnchor],
     ]];
+
+    // Force layout pass to ensure safe area insets are calculated
+    [self.viewController.view layoutIfNeeded];
 }
 
 - (void) emitInsetChange:(NSDictionary*) listener inset:(UIEdgeInsets) inset {
@@ -109,8 +112,10 @@
     }
     
     [self.commandDelegate sendPluginResult: result callbackId: command.callbackId];
-    
-    [self emitInsetChange: listener inset: self->$observer.safeAreaInsets];
+
+    // Use the view controller's view safe area insets directly for initial emit
+    // as the observer's insets may not be calculated yet on iPad
+    [self emitInsetChange: listener inset: [self $getViewInsets]];
 }
 
 - (void) delete:(CDVInvokedUrlCommand*) command {
